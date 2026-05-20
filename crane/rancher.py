@@ -62,8 +62,18 @@ class Stack(Entity):
             params={"name": name},
         )
         response.raise_for_status()
-        stack_info = response.json()["data"][0]
+        stacks = response.json()["data"]
 
+        if not stacks:
+            click.secho(
+                f"I couldn't find a Rancher stack named {click.style(name, bold=True)} "
+                + click.style("(｡•́︿•̀｡)", bold=True),
+                err=True,
+                fg="red",
+            )
+            raise crane.exc.UpgradeFailed()
+
+        stack_info = stacks[0]
         return cls(stack_info["id"].replace("1e", "1st"), stack_info["name"])
 
     def service_from_name(self, name):
@@ -72,7 +82,19 @@ class Stack(Entity):
             params={"name": name, "stackId": self.id},
         )
         response.raise_for_status()
-        service_info = response.json()["data"][0]
+        services = response.json()["data"]
+
+        if not services:
+            click.secho(
+                f"I couldn't find a Rancher service named {click.style(name, bold=True)} "
+                + f"in stack {self.log_name} "
+                + click.style("(｡•́︿•̀｡)", bold=True),
+                err=True,
+                fg="red",
+            )
+            raise crane.exc.UpgradeFailed()
+
+        service_info = services[0]
         return Service(service_info["id"], service_info["name"], self)
 
 
